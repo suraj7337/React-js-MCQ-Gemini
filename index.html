@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>React JS Master Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .option-card { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .option-card:hover:not(.disabled) { border-color: #6366f1; background-color: #f8fafc; }
+        .correct { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #166534 !important; }
+        .incorrect { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+    </style>
+</head>
+<body class="bg-[#f3f4f6] min-h-screen">
+
+<div id="app" class="max-w-4xl mx-auto px-4 py-8">
+    <!-- Header/Navigation -->
+    <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold text-slate-900">React JS MCQ Master</h1>
+            <p class="text-slate-500 font-medium">Test your knowledge with 75 curated questions</p>
+        </div>
+        <div class="flex gap-2 bg-white p-1.5 rounded-xl shadow-sm border border-slate-200">
+            <button onclick="changeLevel('Easy')" id="btn-Easy" class="level-btn px-4 py-2 rounded-lg text-sm font-bold transition-all bg-indigo-600 text-white">Easy</button>
+            <button onclick="changeLevel('Medium')" id="btn-Medium" class="level-btn px-4 py-2 rounded-lg text-sm font-bold transition-all text-slate-600 hover:bg-slate-50">Medium</button>
+            <button onclick="changeLevel('Hard')" id="btn-Hard" class="level-btn px-4 py-2 rounded-lg text-sm font-bold transition-all text-slate-600 hover:bg-slate-50">Hard</button>
+        </div>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="grid grid-cols-3 gap-4 mb-6">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+            <span class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Level</span>
+            <span id="current-level-display" class="text-lg font-bold text-slate-800">Easy</span>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+            <span class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Score</span>
+            <span id="score-display" class="text-lg font-bold text-indigo-600">0/25</span>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+            <span class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Progress</span>
+            <span id="progress-display" class="text-lg font-bold text-slate-800">1/25</span>
+        </div>
+    </div>
+
+    <!-- Quiz Area -->
+    <div id="quiz-container" class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 p-8 min-h-[400px] flex flex-col justify-center">
+        <!-- Question content will be injected here -->
+    </div>
+
+    <!-- Actions -->
+    <div class="mt-8 flex justify-between items-center">
+        <button onclick="resetLevel()" class="text-slate-500 font-semibold hover:text-slate-700 transition-colors">Reset this level</button>
+        <button id="next-btn" onclick="nextQuestion()" class="hidden bg-slate-900 text-white px-8 py-3 rounded-xl font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200">Next Question →</button>
+    </div>
+</div>
+
+<script type="module">
+import {quizData} from "./quizQuestion.js"
+
+
+let currentLevel = 'Easy';
+let currentIndex = 0;
+let score = 0;
+let answered = false;
+
+window.renderQuestion = function() {
+    const q = quizData[currentLevel][currentIndex];
+    const container = document.getElementById('quiz-container');
+    const nextBtn = document.getElementById('next-btn');
+    
+    nextBtn.classList.add('hidden');
+    answered = false;
+
+    container.innerHTML = `
+        <div class="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mb-8 leading-tight">${q.q}</h2>
+            <div class="grid gap-4">
+                ${q.o.map((opt, i) => `
+                    <button onclick="checkAnswer(${i})" class="option-card w-full text-left p-5 rounded-2xl border-2 border-slate-100 font-semibold text-slate-600 hover:text-indigo-600 flex justify-between items-center group">
+                        <span>${opt}</span>
+                        <div class="h-6 w-6 rounded-full border-2 border-slate-200 group-hover:border-indigo-400"></div>
+                    </button>
+                `).join('')}
+            </div>
+        </div>
+    `;
+    updateStats();
+}
+
+window.checkAnswer = function(index) {
+    if (answered) return;
+    answered = true;
+    
+    const q = quizData[currentLevel][currentIndex];
+    const options = document.querySelectorAll('.option-card');
+    const nextBtn = document.getElementById('next-btn');
+
+    options.forEach((btn, i) => {
+        btn.classList.add('disabled', 'cursor-default');
+        if (i === q.a) {
+            btn.classList.add('correct');
+            btn.querySelector('div').innerHTML = '✓';
+            btn.querySelector('div').classList.add('bg-green-500', 'border-green-500', 'text-white', 'flex', 'items-center', 'justify-center', 'text-xs');
+        } else if (i === index) {
+            btn.classList.add('incorrect');
+            btn.querySelector('div').innerHTML = '✕';
+            btn.querySelector('div').classList.add('bg-red-500', 'border-red-500', 'text-white', 'flex', 'items-center', 'justify-center', 'text-xs');
+        }
+    });
+
+    if (index === q.a) score++;
+    
+    updateStats();
+    nextBtn.classList.remove('hidden');
+}
+
+window.nextQuestion = function() {
+    if (currentIndex < 24) {
+        currentIndex++;
+        renderQuestion();
+    } else {
+        showResults();
+    }
+}
+
+window.showResults = function() {
+    const container = document.getElementById('quiz-container');
+    const percentage = (score / 25) * 100;
+    let feedback = percentage >= 80 ? "Outstanding! 🚀" : (percentage >= 50 ? "Good Job! 👍" : "Keep Learning! 📚");
+    
+    container.innerHTML = `
+        <div class="text-center py-8">
+            <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-indigo-100 mb-6">
+                <span class="text-4xl">🏆</span>
+            </div>
+            <h2 class="text-3xl font-bold text-slate-900 mb-2">${feedback}</h2>
+            <p class="text-slate-500 mb-8 font-medium">You scored ${score} out of 25 in ${currentLevel} mode.</p>
+            <div class="flex flex-col gap-3 max-w-xs mx-auto">
+                <button onclick="resetLevel()" class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-indigo-200">Try Again</button>
+                <button onclick="moveToNextLevel()" class="w-full bg-slate-100 text-slate-700 py-4 rounded-2xl font-bold hover:bg-slate-200">Next Difficulty</button>
+            </div>
+        </div>
+    `;
+    document.getElementById('next-btn').classList.add('hidden');
+}
+
+window.updateStats = function() {
+    document.getElementById('score-display').innerText = `${score}/25`;
+    document.getElementById('progress-display').innerText = `${currentIndex + 1}/25`;
+    document.getElementById('current-level-display').innerText = currentLevel;
+}
+
+window.changeLevel = function(level) {
+    currentLevel = level;
+    currentIndex = 0;
+    score = 0;
+    
+    document.querySelectorAll('.level-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white');
+        btn.classList.add('text-slate-600', 'hover:bg-slate-50');
+    });
+    
+    const activeBtn = document.getElementById(`btn-${level}`);
+    activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-50');
+    activeBtn.classList.add('bg-indigo-600', 'text-white');
+    
+    renderQuestion();
+}
+
+window.resetLevel = function() {
+    currentIndex = 0;
+    score = 0;
+    renderQuestion();
+}
+
+window.moveToNextLevel = function() {
+    if (currentLevel === 'Easy') changeLevel('Medium');
+    else if (currentLevel === 'Medium') changeLevel('Hard');
+    else changeLevel('Easy');
+}
+
+// Start
+renderQuestion();
+</script>
+
+</body>
+</html>
